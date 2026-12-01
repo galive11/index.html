@@ -36,10 +36,40 @@
       width: 100%;
       background-color: rgba(255, 255, 255, 0.05);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       z-index: 10;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 0;
+      gap: 4px;
+    }
+
+    .banner-slot {
+      width: 320px;
+      height: 50px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .banner-slot iframe {
+      width: 320px;
+      height: 50px;
+      border: none;
+      background: transparent;
+    }
+
+    .rotating-slot {
+      width: 100%;
+      min-height: 18px;
+      max-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
 
     /* 2. شاشة البث - تم رفعها للأعلى بنسبة 10% */
@@ -50,7 +80,7 @@
       justify-content: center;
       align-items: center;
       padding: 0 10px;
-      transform: translateY(-10%); /* رفع البث للأعلى بنسبة 10% */
+      transform: translateY(-10%);
     }
 
     .stream-content-box {
@@ -73,7 +103,7 @@
       border: none;
     }
 
-    /* 3. منطقة التعليقات ومستطيل الكتابة (تم تصغير المساحة 50%) */
+    /* 3. منطقة التعليقات ومستطيل الكتابة */
     .chat-section {
       position: absolute;
       bottom: 0;
@@ -86,9 +116,8 @@
       flex-direction: column;
     }
 
-    /* مكان التعاليق المصغر بنسبة 50% */
     .comments-list {
-      height: 50px; /* تصغير ارتفاع مساحة التعاليق */
+      height: 50px;
       overflow-y: auto;
       padding: 5px 12px;
       font-size: 11px;
@@ -104,7 +133,6 @@
       color: #a29bfe;
     }
 
-    /* خانة الكتابة */
     .input-bar {
       height: 45px;
       padding: 5px 10px;
@@ -133,7 +161,7 @@
 
     .input-bar button {
       height: 32px;
-      background-color: #6c5ce7; 
+      background-color: #6c5ce7;
       color: #fff;
       border: none;
       border-radius: 16px;
@@ -147,15 +175,20 @@
 <body>
 
   <div class="app-wrapper">
-    
+
     <!-- 1. حاوية الإعلانات العلوية -->
-    <div class="ad-top-dock" id="ad-container"></div>
+    <div class="ad-top-dock" id="ad-container">
+      <!-- بانر ثابت بدون تدوير تلقائي -->
+      <div class="banner-slot" id="fixed-banner-slot"></div>
+      <!-- وحدة التدوير التلقائي (مرتين في الدقيقة = كل 30 ثانية) -->
+      <div class="rotating-slot" id="rotating-unit-slot"></div>
+    </div>
 
     <!-- 2. منطقة البث (مرفوعة للأعلى بنسبة 10%) -->
     <div class="stream-container">
       <div class="stream-content-box">
-        <iframe 
-          src="https://player.twitch.tv/?channel=1stremer_1&parent=galive11.github.io" 
+        <iframe
+          src="https://player.twitch.tv/?channel=1stremer_1&parent=galive11.github.io"
           allowfullscreen>
         </iframe>
       </div>
@@ -180,22 +213,19 @@
     tele.expand();
 
     // رابط الإعلان المباشر (Direct Link / Smart Link)
-    // استبدل هذا الرابط برابط Direct Link الخاص بك من Adsterra
     const DIRECT_AD_LINK = "https://www.highrevenuegate.com/YOUR_DIRECT_LINK_ID";
     let hasClickedAd = false;
 
     function handleSend() {
       const input = document.getElementById("messageInput");
       const text = input.value.trim();
-      
+
       if (text !== "") {
-        // إذا لم ينقر المستخدم على الإعلان من قبل، نفتح الإعلان المباشر مرة واحدة فقط لعدم الإزعاج
-        if (!hasClickedAd && DIRECT_AD_LINK.includes("http")) {
+        if (!hasClickedAd && DIRECT_AD_LINK.includes("http") && !DIRECT_AD_LINK.includes("YOUR_DIRECT_LINK_ID")) {
           window.open(DIRECT_AD_LINK, '_blank');
-          hasClickedAd = true; // تثبيت أنه فتح الإعلان ولن يزعجه مرة أخرى
+          hasClickedAd = true;
         }
 
-        // إضافة التعليق للشاشة
         const commentsList = document.getElementById("commentsList");
         const newComment = document.createElement("div");
         newComment.className = "comment-item";
@@ -213,38 +243,71 @@
       }
     });
 
-    // --- كود تدوير الإعلانات العلوية ---
-    const adUnits = [
-      "https://bicea.org/14/9f627e7fa7f8974baffcaf9fe5e7dacd",
-      "https://bicea.org/14/8718adffd4a541a5e96ca6954e7a4268",
-      "https://bicea.org/14/c92568ab59a4638ccc40ccd7f11c756b",
-      "https://bicea.org/14/39e0cd3e099ddf4a97307fef2553d0c9",
-      "https://bicea.org/14/664c4c28023577c68e9439b9764e7610",
-      "https://bicea.org/14/c186556d45572439809220145be80276"
-    ];
+    // --- 1. تثبيت البانر الإعلاني (بدون تدوير تلقائي) ---
+    function loadFixedBannerOnce() {
+      const bannerSlot = document.getElementById("fixed-banner-slot");
+      if (!bannerSlot || bannerSlot.dataset.loaded === "true") return;
+      bannerSlot.dataset.loaded = "true";
 
-    let currentIndex = 0;
+      const iframe = document.createElement("iframe");
+      iframe.scrolling = "no";
+      iframe.frameBorder = "0";
+      iframe.allowTransparency = "true";
+      bannerSlot.appendChild(iframe);
 
-    function rotateAds() {
-      const container = document.getElementById("ad-container");
-      if (!container) return;
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      doc.open();
+      doc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            html, body { margin: 0; padding: 0; width: 320px; height: 50px; overflow: hidden; background: transparent; display: flex; align-items: center; justify-content: center; }
+          </style>
+        </head>
+        <body>
+          <script>
+            atOptions = {
+              'key' : '268098a475f11dd89f1beff0716f2a68',
+              'format' : 'iframe',
+              'height' : 50,
+              'width' : 320,
+              'params' : {}
+            };
+          <\/script>
+          <script data-cfasync="false" src="https://bicea.org/22/268098a475f11dd89f1beff0716f2a68"><\/script>
+        </body>
+        </html>
+      `);
+      doc.close();
+    }
 
-      container.innerHTML = "";
+    // --- 2. تدوير الوحدة الأولى مرتين في الدقيقة (كل 30 ثانية) ---
+    const firstAdUnit = "https://bicea.org/14/9f627e7fa7f8974baffcaf9fe5e7dacd";
+
+    function rotateFirstUnitTwicePerMinute() {
+      const slot = document.getElementById("rotating-unit-slot");
+      if (!slot) return;
+
+      slot.innerHTML = "";
 
       const script = document.createElement("script");
       script.type = "text/javascript";
-      script.src = adUnits[currentIndex];
+      script.src = `${firstAdUnit}?t=${Date.now()}`;
       script.async = true;
       script.setAttribute("data-cfasync", "false");
 
-      container.appendChild(script);
-
-      currentIndex = (currentIndex + 1) % adUnits.length;
+      slot.appendChild(script);
     }
 
-    window.addEventListener('load', rotateAds);
-    setInterval(rotateAds, 20000);
+    window.addEventListener("load", function() {
+      loadFixedBannerOnce();
+      rotateFirstUnitTwicePerMinute();
+    });
+
+    // مرتين في الدقيقة = كل 30,000 مللي ثانية
+    setInterval(rotateFirstUnitTwicePerMinute, 30000);
   </script>
 
 </body>
-          </html>
+</html>
